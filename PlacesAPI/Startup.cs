@@ -38,22 +38,16 @@ namespace PlacesAPI
 
             IServiceCollection serviceCollection = services.AddDbContext<TravelContext>(options => options.UseSqlServer(connection));
 
-            services.AddMvc().SetCompatibilityVersion(CompatibilityVersion.Version_2_2).AddJsonOptions(options =>
+            // Use controllers and Newtonsoft JSON to preserve original serializer settings
+            // If your project uses views, use AddControllersWithViews().AddNewtonsoftJson(...)
+            services.AddControllers().AddNewtonsoftJson(options =>
             {
                 options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
-                //options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
-                //options.SerializerSettings.PreserveReferencesHandling = Newtonsoft.Json.PreserveReferencesHandling.None;
             });
-
-            //services.AddMvc().AddNewtonsoftJson(o =>
-            //{
-            //    o.SerializerSetting.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
-            //});
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        [Obsolete]
-        public void Configure(IApplicationBuilder app, IHostingEnvironment env)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             if (env.IsDevelopment())
             {
@@ -64,9 +58,19 @@ namespace PlacesAPI
                 app.UseHsts();
             }
 
-            app.UseCors("AllowMyOrigin");
             app.UseHttpsRedirection();
-            app.UseMvc();
+            app.UseRouting();
+
+            // CORS must be between UseRouting and UseEndpoints when using endpoint routing
+            app.UseCors("AllowMyOrigin");
+
+            // Uncomment if authorization is required
+            // app.UseAuthorization();
+
+            app.UseEndpoints(endpoints =>
+            {
+                endpoints.MapControllers();
+            });
         }
     }
 }
